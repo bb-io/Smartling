@@ -8,6 +8,9 @@ public class JobProgressResponse
     [Display("Content progress report")]
     public List<ContentProgressReportOutput> ContentProgressReport { get; set; }
 
+    [Display("Workflow progress reports")]
+    public List<WorkflowProgressReportByLocaleOutput> WorkflowProgressReports { get; set; }
+
     public ProgressDto Progress { get; set; }
 
     [Display("Summary report")]
@@ -19,6 +22,12 @@ public class JobProgressResponse
         {
             ContentProgressReport = (dto.ContentProgressReport ?? [])
                 .Select(ContentProgressReportOutput.CreateFromDto)
+                .ToList(),
+            WorkflowProgressReports = (dto.ContentProgressReport ?? [])
+                .SelectMany(contentProgress => (contentProgress.WorkflowProgressReportList ?? [])
+                    .Select(workflowProgress => WorkflowProgressReportByLocaleOutput.CreateFromDtos(
+                        contentProgress,
+                        workflowProgress)))
                 .ToList(),
             Progress = dto.Progress,
             SummaryReport = dto.SummaryReport
@@ -135,6 +144,40 @@ public class WorkflowProgressReportOutput
             WorkflowName = dto.WorkflowName,
             WorkflowUid = dto.WorkflowUid,
             WorkflowStepSummaryReport = (dto.WorkflowStepSummaryReportItemList ?? [])
+                .Select(WorkflowStepSummaryReportItemOutput.CreateFromDto)
+                .ToList()
+        };
+    }
+}
+
+public class WorkflowProgressReportByLocaleOutput
+{
+    [Display("Target locale ID")]
+    public string TargetLocaleId { get; set; }
+
+    [Display("Target locale description")]
+    public string TargetLocaleDescription { get; set; }
+
+    [Display("Workflow name")]
+    public string WorkflowName { get; set; }
+
+    [Display("Workflow ID")]
+    public string WorkflowUid { get; set; }
+
+    [Display("Workflow step summary report")]
+    public List<WorkflowStepSummaryReportItemOutput> WorkflowStepSummaryReport { get; set; }
+
+    public static WorkflowProgressReportByLocaleOutput CreateFromDtos(
+        ContentProgressReportDto contentProgress,
+        WorkflowProgressReportDto workflowProgress)
+    {
+        return new WorkflowProgressReportByLocaleOutput
+        {
+            TargetLocaleId = contentProgress.TargetLocaleId,
+            TargetLocaleDescription = contentProgress.TargetLocaleDescription,
+            WorkflowName = workflowProgress.WorkflowName,
+            WorkflowUid = workflowProgress.WorkflowUid,
+            WorkflowStepSummaryReport = (workflowProgress.WorkflowStepSummaryReportItemList ?? [])
                 .Select(WorkflowStepSummaryReportItemOutput.CreateFromDto)
                 .ToList()
         };
