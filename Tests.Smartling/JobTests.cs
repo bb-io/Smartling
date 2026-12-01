@@ -88,16 +88,18 @@ public class JobTests : TestBaseMultipleConnections
     {
         // Arrange
         var action = new JobActions(context);
-        var project = new ProjectIdentifier { ProjectId = "fbb208fb6" };
-        var job = new JobIdentifier { TranslationJobUid = "k8vyakkz2drm" };
-        var targetLocale = new TargetLocaleOptionalIdentifier { TargetLocaleId = "es-US" };
+        var project = new ProjectIdentifier {};
+        var job = new JobIdentifier { TranslationJobUid = "ejo6giz9xlil" };
+        var targetLocale = new TargetLocaleOptionalIdentifier {  };
 
         // Act
         var response = await action.GetJobProgress(project, job, targetLocale);
 
         // Assert
         PrintResult(response);
-        var contentProgress = response.ContentProgressReport.Single(x => x.TargetLocaleId == targetLocale.TargetLocaleId);
+        var contentProgress = string.IsNullOrEmpty(targetLocale.TargetLocaleId)
+            ? response.ContentProgressReport.First()
+            : response.ContentProgressReport.Single(x => x.TargetLocaleId == targetLocale.TargetLocaleId);
         Assert.IsNotNull(contentProgress.WorkflowProgressReportList);
 
         var workflowProgress = contentProgress.WorkflowProgressReportList.First();
@@ -108,6 +110,14 @@ public class JobTests : TestBaseMultipleConnections
             !string.IsNullOrWhiteSpace(x.WorkflowStepUid) &&
             !string.IsNullOrWhiteSpace(x.WorkflowStepName) &&
             !string.IsNullOrWhiteSpace(x.WorkflowStepType)));
+
+        Assert.IsNotNull(response.WorkflowProgressReports);
+        var flattenedWorkflowProgress = response.WorkflowProgressReports.Single(x =>
+            x.TargetLocaleId == contentProgress.TargetLocaleId &&
+            x.WorkflowUid == workflowProgress.WorkflowUid);
+        Assert.AreEqual(contentProgress.TargetLocaleDescription, flattenedWorkflowProgress.TargetLocaleDescription);
+        Assert.AreEqual(workflowProgress.WorkflowName, flattenedWorkflowProgress.WorkflowName);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(flattenedWorkflowProgress.WorkflowUid));
     }
 
     [TestMethod, ContextDataSource]
