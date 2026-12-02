@@ -1,3 +1,12 @@
-﻿namespace Apps.Smartling.Models.Dtos;
+﻿using Newtonsoft.Json;
 
-public record AccessTokenDto(string AccessToken);
+namespace Apps.Smartling.Models.Dtos;
+
+public class AccessTokenDto
+{
+    [JsonProperty("accessToken")]
+    public string AccessToken { get; set; } = string.Empty;
+
+    [JsonProperty("expiresIn")]
+    public int ExpiresIn { get; set; }
+}

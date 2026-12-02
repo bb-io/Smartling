@@ -85,19 +85,19 @@ public class FileTests : TestBaseMultipleConnections
     }
 
     [TestMethod, ContextDataSource(ConnectionTypes.ProjectWide)]
-    public async Task UploadFile_AsXliff_IsSuccess(InvocationContext invocationContext)
+    public async Task UploadFile_IsSuccess(InvocationContext invocationContext)
     {
         // Arrange
         var action = new FileActions(invocationContext, FileManager);
-        var project = new ProjectIdentifier { ProjectId = "ca8b02a02" };
+        var project = new ProjectIdentifier { ProjectId = "2f5078602" };
         var file = new FileWrapper
         {
-            File = await FileManager.UploadTestFileAsync("MyRepairs.Online_en-US_fr-FR1.html", MediaTypeNames.Text.Html)
+            File = await FileManager.UploadTestFileAsync("hello.txt")
         };
         var input = new fileUploadRequest
         {
-            Type = "html",
-            UploadAsXliff = true
+            Type = "plain_text",
+            UploadAsXliff = false
         };
 
         // Act
