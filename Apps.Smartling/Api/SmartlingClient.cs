@@ -1,10 +1,10 @@
-﻿using Apps.Smartling.Constants;
+﻿using Apps.Smartling.Authenticators;
+using Apps.Smartling.Constants;
 using Apps.Smartling.Extensions;
 using Apps.Smartling.Models.Dtos;
 using Apps.Smartling.Models.Responses;
 using Blackbird.Applications.Sdk.Common.Authentication;
 using Blackbird.Applications.Sdk.Common.Exceptions;
-using Blackbird.Applications.Sdk.Utils.Extensions.Sdk;
 using Blackbird.Applications.Sdk.Utils.RestSharp;
 using Newtonsoft.Json;
 using Polly;
@@ -13,7 +13,12 @@ using RestSharp;
 
 namespace Apps.Smartling.Api;
 
-public sealed class SmartlingClient : BlackBirdRestClient
+public sealed class SmartlingClient(IEnumerable<AuthenticationCredentialsProvider> creds) : BlackBirdRestClient(new RestClientOptions
+{
+    ThrowOnAnyError = false,
+    BaseUrl = new Uri(Urls.ApiUrl),
+    Authenticator = new AccessTokenAuthenticator(creds)
+})
 {
     private static readonly ResiliencePipeline<RestResponse> RetryPipeline = new ResiliencePipelineBuilder<RestResponse>()
         .AddRetry(new RetryStrategyOptions<RestResponse>()
@@ -28,14 +33,6 @@ public sealed class SmartlingClient : BlackBirdRestClient
     
     protected override JsonSerializerSettings JsonSettings =>
         new() { MissingMemberHandling = MissingMemberHandling.Ignore };
-
-    public SmartlingClient(IEnumerable<AuthenticationCredentialsProvider> authenticationCredentialsProviders)
-        : base(new RestClientOptions
-            { ThrowOnAnyError = false, BaseUrl = new Uri(Urls.ApiUrl) })
-    {
-        var accessToken = GetAccessToken(authenticationCredentialsProviders);
-        this.AddDefaultHeader("Authorization", $"Bearer {accessToken}");
-    }
 
     protected override Exception ConfigureErrorException(RestResponse response)
     {
@@ -64,25 +61,6 @@ public sealed class SmartlingClient : BlackBirdRestClient
             default:
                 throw new PluginApplicationException($"{statusCodePart} Raw response: {response.Content}");
         }
-    }
-
-    private static string GetAccessToken(IEnumerable<AuthenticationCredentialsProvider> authenticationCredentialsProviders)
-    {
-        var client = new RestClient(new Uri(Urls.ApiUrl));
-        var request = new RestRequest("/auth-api/v2/authenticate", Method.Post);
-        request.AddJsonBody(new
-        {
-            userIdentifier = authenticationCredentialsProviders.Get(CredsNames.UserIdentifier).Value,
-            userSecret = authenticationCredentialsProviders.Get(CredsNames.UserSecret).Value
-        });
-        
-        var response = RetryPipeline.Execute(() => client.Execute(request));
-        if (!response.IsSuccessful)
-            throw new PluginApplicationException($"Failed to authorize ({(int)response.StatusCode}): {response.Content ?? response.ErrorMessage}");
-
-        var accessToken = JsonConvert.DeserializeObject<ResponseWrapper<AccessTokenDto>>(response.Content).Response.Data
-            .AccessToken;
-        return accessToken;
     }
 
     public async Task<AsyncProcessResult> ExecuteAsyncProcessWithHandling(RestRequest request, string projectId)
