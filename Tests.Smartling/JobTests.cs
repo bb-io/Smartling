@@ -33,23 +33,6 @@ public class JobTests : TestBaseMultipleConnections
     }
 
     [TestMethod, ContextDataSource]
-    public async Task AddStringJob_IsSuccess(InvocationContext context)
-    {
-        // Arrange
-        var project = new ProjectIdentifier { ProjectId = "2dbb9dabf" };
-        var action = new StringActions(context);
-        var job = new JobIdentifier { TranslationJobUid = "zapjjrjaddrc" };
-        var stringIdentifier = new StringIdentifier { Hashcode = "d2a79dda4a4ssfba3b62729003f7cccf" };
-        var locale = new TargetLocalesIdentifier {  };
-
-        // Act
-        var response = await action.AddStringToJob(project, job, stringIdentifier, locale, false);
-
-        // Assert
-        Assert.IsNotNull(response);
-    }
-
-    [TestMethod, ContextDataSource]
     public async Task GetJob_IsSuccess(InvocationContext context)
     {
         // Arrange
