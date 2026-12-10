@@ -22,10 +22,4 @@ public class TestBaseMultipleConnections : TestBase
         foreach (var item in items)
             TestContext?.WriteLine($"{item.Value} - {item.DisplayName}");
     }
-
-    protected void PrintDataHandlerResult(Dictionary<string, string> result)
-    {
-        foreach (var item in result)
-            TestContext?.WriteLine($"{item.Value} - {item.Key}");
-    }
 }
