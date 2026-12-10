@@ -2,7 +2,7 @@
 
 namespace Apps.Smartling.Models.Dtos.Jobs;
 
-public class CustomFieldDto
+public class JobCustomFieldDto
 {
     [Display("Field ID")]
     public string FieldUid { get; set; }

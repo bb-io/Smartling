@@ -151,7 +151,7 @@ public class StringActions(InvocationContext invocationContext) : SmartlingInvoc
         [ActionParameter] JobIdentifier jobIdentifier, 
         [ActionParameter] StringIdentifier stringIdentifier, 
         [ActionParameter] TargetLocalesIdentifier targetLocales,
-        [Display("Move enabled")] bool? moveEnabled)
+        [ActionParameter] AddStringToJobRequest input)
     {
         string projectId = await GetProjectId(project.ProjectId);
         var getRequest = new SmartlingRequest(
@@ -179,7 +179,7 @@ public class StringActions(InvocationContext invocationContext) : SmartlingInvoc
         {
             hashcodes = new[] { stringIdentifier.Hashcode },
             targetLocaleIds = targetLocales.TargetLocaleIds,
-            moveEnabled = moveEnabled ?? false
+            moveEnabled = input.MoveEnabled ?? false
         });
 
         await Client.ExecuteWithErrorHandling(request);

@@ -62,5 +62,5 @@ public class JobDto
     public DateTime? LastAuthorizedDate { get; set; }
     
     [Display("Custom fields")]
-    public IEnumerable<CustomFieldDto>? CustomFields { get; set; }
+    public IEnumerable<JobCustomFieldDto>? CustomFields { get; set; }
 }
