@@ -195,7 +195,8 @@ public class JobActions(InvocationContext invocationContext) : SmartlingInvocabl
     public async Task<JobDto> CreateJob(
         [ActionParameter] ProjectIdentifier project, 
         [ActionParameter] CreateJobRequest input, 
-        [ActionParameter] TargetLocalesIdentifier targetLocales)
+        [ActionParameter] TargetLocalesIdentifier targetLocales,
+        [ActionParameter] CustomFieldsOptionalRequest customFields)
     {
         string projectId = await GetProjectId(project.ProjectId);
         var request = new SmartlingRequest($"/jobs-api/v3/projects/{projectId}/jobs", Method.Post);
@@ -209,7 +210,8 @@ public class JobActions(InvocationContext invocationContext) : SmartlingInvocabl
             callbackUrl = input.CallbackUrl ??
                           $"{InvocationContext.UriInfo.BridgeServiceUrl.ToString().TrimEnd('/')}{ApplicationConstants.SmartlingBridgePath}"
                               .SetQueryParameter("id", projectId),
-            callbackMethod = input.CallbackMethod ?? "POST"
+            callbackMethod = input.CallbackMethod ?? "POST",
+            customFields = customFields.ToPayload()
         });
 
         var response = await Client.ExecuteWithErrorHandling<ResponseWrapper<JobDto>>(request);
@@ -357,7 +359,8 @@ public class JobActions(InvocationContext invocationContext) : SmartlingInvocabl
     public async Task<JobDto> UpdateJob(
         [ActionParameter] ProjectIdentifier project, 
         [ActionParameter] JobIdentifier jobIdentifier,
-        [ActionParameter] UpdateJobRequest input)
+        [ActionParameter] UpdateJobRequest input,
+        [ActionParameter] CustomFieldsOptionalRequest customFields)
     {
         string projectId = await GetProjectId(project.ProjectId);
         var getJobRequest = new SmartlingRequest(
@@ -378,7 +381,8 @@ public class JobActions(InvocationContext invocationContext) : SmartlingInvocabl
             dueDate = (input.DueDate ?? job.DueDate)?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssK"),
             referenceNumber = input.ReferenceNumber ?? job.ReferenceNumber,
             callbackUrl = input.CallbackUrl ?? job.CallbackUrl,
-            callbackMethod = input.CallbackMethod ?? job.CallbackMethod
+            callbackMethod = input.CallbackMethod ?? job.CallbackMethod,
+            customFields = customFields.ToPayload()
         });
         
         var updateJobResponse = await Client.ExecuteWithErrorHandling<ResponseWrapper<JobDto>>(updateJobRequest);
@@ -387,8 +391,6 @@ public class JobActions(InvocationContext invocationContext) : SmartlingInvocabl
     }
 
     #endregion
-    
-    #region Delete
 
     [Action("Delete job", Description = "Delete a job. Only job that is in CANCELLED status can be deleted.")]
     public async Task DeleteJob(
@@ -402,6 +404,4 @@ public class JobActions(InvocationContext invocationContext) : SmartlingInvocabl
         );
         await Client.ExecuteWithErrorHandling(request);
     }
-    
-    #endregion
 }

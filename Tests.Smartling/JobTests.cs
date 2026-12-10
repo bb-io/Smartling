@@ -1,6 +1,7 @@
 ﻿using Tests.Smartling.Base;
 using Apps.Smartling.Actions;
 using Apps.Smartling.Models.Identifiers;
+using Apps.Smartling.Models.Requests;
 using Apps.Smartling.Models.Requests.Jobs;
 using Blackbird.Applications.Sdk.Common.Invocation;
 
@@ -10,25 +11,50 @@ namespace Tests.Smartling;
 public class JobTests : TestBaseMultipleConnections
 {
     [TestMethod, ContextDataSource]
-    public async Task CreateJob_IsSuccess(InvocationContext context)
+    public async Task CreateJob_ReturnsCreatedJob(InvocationContext context)
     {
         // Arrange
-        var project = new ProjectIdentifier { ProjectId = "2dbb9dabf" };
+        var project = new ProjectIdentifier { ProjectId = "2f5078602" };
         var action = new JobActions(context);
-        var job = new CreateJobRequest { 
-            JobName = "TestЕуіе", 
-            CallbackUrl = "https://webhook.site/#!/view/46153d60-6c08-4081-9ab3-7ba5d527fec8/53e0cd33-1ad0-41dc-8000-3edd768d994b/1" 
+        var job = new CreateJobRequest
+        {
+            JobName = "test custom fields",
+            CallbackUrl = "https://webhook.site/926b8a8a-785e-4fa1-acd9-9c59267b6b78"
         };
-        var locale = new TargetLocalesIdentifier { /*TargetLocaleIds = ["fr-CA" ]*/};
+        var locale = new TargetLocalesIdentifier { TargetLocaleIds = ["fr-CA" ] };
+        var customFields = new CustomFieldsOptionalRequest
+        {
+            CustomFieldUids = ["be3likzn7ii3"],
+            CustomFieldValues = ["test 1"]
+        };
 
         // Act
-        var response = action.CreateJob(project, job, locale);
+        var response = await action.CreateJob(project, job, locale, customFields);
 
         // Assert
-        foreach (var jobInfo in response.Result.TargetLocaleIds)
-            TestContext.WriteLine($"{jobInfo}");
+        PrintResult(response);
+        Assert.IsNotNull(response);
+    }
+    
+    [TestMethod, ContextDataSource]
+    public async Task UpdateJob_ReturnsUpdatedJob(InvocationContext context)
+    {
+        // Arrange
+        var project = new ProjectIdentifier { ProjectId = "2f5078602" };
+        var action = new JobActions(context);
+        var job = new JobIdentifier { TranslationJobUid = "ojmc4ortwo0t" };
+        var input = new UpdateJobRequest { };
+        var customFields = new CustomFieldsOptionalRequest
+        {
+            CustomFieldUids = ["be3likzn7ii3"],
+            CustomFieldValues = ["test 2"]
+        };
 
-        TestContext.WriteLine($"{response.Result.ReferenceNumber}");
+        // Act
+        var response = await action.UpdateJob(project, job, input, customFields);
+
+        // Assert
+        PrintResult(response);
         Assert.IsNotNull(response);
     }
 
@@ -36,9 +62,9 @@ public class JobTests : TestBaseMultipleConnections
     public async Task GetJob_IsSuccess(InvocationContext context)
     {
         // Arrange
-        var project = new ProjectIdentifier { ProjectId = "2dbb9dabf" };
+        var project = new ProjectIdentifier { ProjectId = "2f5078602" };
         var action = new JobActions(context);
-        var job = new JobIdentifier { TranslationJobUid = "" };
+        var job = new JobIdentifier { TranslationJobUid = "ojmc4ortwo0t" };
 
         // Act
         var response = await action.GetJob(project, job);
@@ -141,8 +167,6 @@ public class JobTests : TestBaseMultipleConnections
         PrintResult(response);
         Assert.IsNotNull(response);
     }
-
-    //a1b1eb40cc661e3a65d992b18c33a359
 
     [TestMethod, ContextDataSource]
     public async Task FindJobByHashcode_ReturnsJobs(InvocationContext context)

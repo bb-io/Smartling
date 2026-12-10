@@ -83,4 +83,19 @@ public class DataSources : TestBaseMultipleConnections
         PrintDataHandlerResult(result);
         Assert.IsNotNull(result);
     }
+
+    [TestMethod, ContextDataSource(ConnectionTypes.ProjectWide)]
+    public async Task CustomFieldDataSourceHandlerReturnsValues(InvocationContext context)
+    {
+        // Arrange
+        var projectId = new ProjectIdentifier { };
+        var handler = new CustomFieldDataSourceHandler(context, projectId);
+
+        // Act
+        var result = await handler.GetDataAsync(new DataSourceContext { SearchString = "" }, CancellationToken.None);
+
+        // Assert
+        PrintDataHandlerResult(result);
+        Assert.IsNotNull(result);
+    }
 }
