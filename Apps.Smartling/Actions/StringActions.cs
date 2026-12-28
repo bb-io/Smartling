@@ -288,12 +288,12 @@ public class StringActions(InvocationContext invocationContext) : SmartlingInvoc
                 string errorMsg = $"{failure.Hashcode} ({failure.LocaleId}): {failure.Reason}";
                 InvocationContext.Logger?.LogError(errorMsg, []);
             }
-            
-            if (successCount == 0)
-            {
-                throw new PluginMisconfigurationException(
-                    "No strings were moved to their next workflow steps. Please check the Logs tab for detailed errors");
-            }
+        }
+        
+        if (successCount == 0)
+        {
+            throw new PluginMisconfigurationException(
+                "No strings were moved to their next workflow steps. Please check the Logs tab for detailed errors");
         }
     }
 }
