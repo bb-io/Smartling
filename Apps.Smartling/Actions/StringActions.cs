@@ -20,8 +20,6 @@ namespace Apps.Smartling.Actions;
 [ActionList("Strings")]
 public class StringActions(InvocationContext invocationContext) : SmartlingInvocable(invocationContext)
 {
-    #region Get
-
     [Action("List all source strings for file", Description = "List all source strings for a specified source file.")]
     public async Task<ListSourceStringsResponse> ListSourceStringsForFile(
         [ActionParameter] ProjectIdentifier project,
@@ -106,10 +104,6 @@ public class StringActions(InvocationContext invocationContext) : SmartlingInvoc
         var translations = response.Response.Data.Items.FirstOrDefault();
         return new TranslationsResponse { Translations = translations?.Translations != null ? translations.Translations.Select(x => x.Translation) : new List<string>()};
     }
-
-    #endregion
-
-    #region Post
 
     [Action("Add string to project", Description = "Uploads a string to a project.")]
     public async Task<StringDto> AddString(
@@ -238,5 +232,68 @@ public class StringActions(InvocationContext invocationContext) : SmartlingInvoc
 
     }
 
-    #endregion
+    [Action("Submit strings to next workflow step", 
+        Description = "Submits strings from their current workflow step to the next step for a single locale")]
+    public async Task SubmitStringsToNextWorkflowStep(
+        [ActionParameter] ProjectIdentifier projectIdentifier,
+        [ActionParameter] TargetLocaleIdentifier localeIdentifier,
+        [ActionParameter] StringHashcodesIdentifier hashCodesIdentifier)
+    {
+        const int maxStringsPerRequest = 1000;
+        string projectId = await GetProjectId(projectIdentifier.ProjectId);
+        string localeId = localeIdentifier.TargetLocaleId;
+        
+        int successCount = 0;
+        
+        foreach (var hashCodes in hashCodesIdentifier.Hashcodes.Distinct().Chunk(maxStringsPerRequest))
+        {
+            var translationsRequest = new SmartlingRequest($"/strings-api/v2/projects/{projectId}/translations", Method.Post)
+                .AddJsonBody(new
+                {
+                    targetLocaleId = localeId, 
+                    hashcodes = hashCodes, 
+                    limit = hashCodes.Length
+                });
+
+            var translationsResponse = await Client.ExecuteWithErrorHandling<ResponseWrapper<ItemsWrapper<StringTranslationsDto>>>(translationsRequest);
+            var submittable = translationsResponse.Response.Data.Items.Where(x => !string.IsNullOrWhiteSpace(x.WorkflowStepUid)).ToList();
+
+            foreach (var unsubmittableHashCode in hashCodes.Except(submittable.Select(x => x.Hashcode)))
+            {
+                string warningMsg = $"No current workflow step found for {unsubmittableHashCode}. " +
+                                    $"Make sure the string is active and authorized for this locale.";
+                InvocationContext.Logger?.LogWarning(warningMsg, []);
+            }
+
+            if (submittable.Count == 0)
+                continue;
+
+            string submitEndpoint = $"/workflows-strings-api/v2/projects/{projectId}/locales/{localeId}/submittedStrings";
+            var submitRequest = new SmartlingRequest(submitEndpoint, Method.Put)
+                .AddJsonBody(new
+                {
+                    strings = submittable.Select(x => new
+                    {
+                        currentWorkflowStepUid = x.WorkflowStepUid,
+                        hashcode = x.Hashcode
+                    })
+                });
+
+            var submittedResponse = await Client.ExecuteWithErrorHandling<ResponseWrapper<SubmitStringsResultDto>>(submitRequest);
+            var submitted = submittedResponse.Response.Data;
+            successCount += submitted.SuccessCount;
+            
+            foreach (var failure in submitted.Failures ?? [])
+            {
+                string errorMsg = $"{failure.Hashcode} ({failure.LocaleId}): {failure.Reason}";
+                InvocationContext.Logger?.LogError(errorMsg, []);
+            }
+        }
+        
+        if (successCount == 0)
+        {
+            throw new PluginMisconfigurationException(
+                "No strings were moved to their next workflow steps. Please check the Logs tab for detailed errors");
+        }
+    }
 }

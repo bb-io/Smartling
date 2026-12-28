@@ -26,4 +26,18 @@ public class StringTests : TestBaseMultipleConnections
         // Assert
         Assert.IsNotNull(response);
     }
+    
+    [TestMethod, ContextDataSource]
+    public async Task SubmitStringsToNextWorkflowStep_IsSuccess(InvocationContext context)
+    {
+        // Arrange
+        var action = new StringActions(context);
+        
+        var project = new ProjectIdentifier { ProjectId = "2f5078602" };
+        var locale = new TargetLocaleIdentifier { TargetLocaleId = "hu-HU" };
+        var stringsIdentifier = new StringHashcodesIdentifier { Hashcodes = ["1e405c3f6c5c3813cc32404ec3ea4f47"] };
+
+        // Act
+        await action.SubmitStringsToNextWorkflowStep(project, locale, stringsIdentifier);
+    }
 }

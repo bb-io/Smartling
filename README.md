@@ -82,6 +82,7 @@ Navigate to apps and search for Smartling. If you cannot find Smartling then cli
 - **List strings in file**.
 - **List translations for strings in file**.
 - **List translations for string by hashcode**.
+- **Submit strings to next workflow step**.
 
 **Note**: A string added with **Add string to project** action can be authorized by a content owner in the Smartling Dashboard. Another way to authorize the string is to add it to a job with **Add string to job** action and then authorize the job with **Authorize job** action.
 
